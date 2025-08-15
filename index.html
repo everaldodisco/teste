@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Miniaturas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f8f8f8;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #444;
+        }
+        form {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 400px;
+            margin: auto;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+        input, button, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        button {
+            cursor: pointer;
+        }
+        .btnSalvar {
+            background: #28a745;
+            color: white;
+            border: none;
+        }
+        .btnSalvar:hover {
+            background: #218838;
+        }
+        .lista {
+            margin-top: 30px;
+            max-width: 600px;
+            margin: auto;
+        }
+        .card {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+        .card img {
+            max-width: 100px;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .btnExcluir {
+            background: red;
+            color: white;
+            border: none;
+            padding: 5px;
+            margin-top: 5px;
+        }
+        .btnEditar {
+            background: orange;
+            color: white;
+            border: none;
+            padding: 5px;
+            margin-top: 5px;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Cadastro de Miniaturas</h1>
+
+    <form id="formMiniatura">
+        <input type="hidden" id="editIndex">
+        
+        <label>Nome do Modelo:</label>
+        <input type="text" id="modelo" required>
+
+        <label>Marca:</label>
+        <input type="text" id="marca" required>
+
+        <label>Ano:</label>
+        <input type="number" id="ano" required>
+
+        <label>Lote:</label>
+        <input type="text" id="lote" required>
+
+        <label>Tipo:</label>
+        <select id="tipo" required>
+            <option value="">Selecione...</option>
+            <option value="Carro">Carro</option>
+            <option value="Caminhão">Caminhão</option>
+            <option value="Moto">Moto</option>
+            <option value="Outro">Outro</option>
+        </select>
+
+        <label>Imagem (URL da internet):</label>
+        <input type="url" id="imagemUrl" placeholder="https://...">
+
+        <label>Ou selecione uma imagem do computador:</label>
+        <input type="file" id="imagemArquivo" accept="image/*">
+
+        <button type="submit" class="btnSalvar">Salvar</button>
+    </form>
+
+    <div class="lista" id="listaMiniaturas"></div>
+
+    <script>
+        const form = document.getElementById('formMiniatura');
+        const lista = document.getElementById('listaMiniaturas');
+        const editIndexField = document.getElementById('editIndex');
+        const imagemArquivoInput = document.getElementById('imagemArquivo');
+        const imagemUrlInput = document.getElementById('imagemUrl');
+
+        let miniaturas = JSON.parse(localStorage.getItem('miniaturas')) || [];
+
+        function atualizarLista() {
+            lista.innerHTML = '';
+            miniaturas.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <img src="${item.imagem}" alt="${item.modelo}">
+                    <strong>${item.modelo}</strong><br>
+                    Marca: ${item.marca} - Ano: ${item.ano}<br>
+                    Lote: ${item.lote} - Tipo: ${item.tipo}
+                    <br><br>
+                    <button class="btnEditar" onclick="editarMiniatura(${index})">Editar</button>
+                    <button class="btnExcluir" onclick="excluirMiniatura(${index})">Excluir</button>
+                `;
+                lista.appendChild(card);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const modelo = document.getElementById('modelo').value;
+            const marca = document.getElementById('marca').value;
+            const ano = document.getElementById('ano').value;
+            const lote = document.getElementById('lote').value;
+            const tipo = document.getElementById('tipo').value;
+            const editIndex = editIndexField.value;
+
+            let imagem = imagemUrlInput.value;
+
+            if (imagemArquivoInput.files.length > 0) {
+                imagem = await converterParaBase64(imagemArquivoInput.files[0]);
+            }
+
+            if (!imagem) {
+                imagem = 'https://via.placeholder.com/100';
+            }
+
+            const novaMiniatura = { modelo, marca, ano, lote, tipo, imagem };
+
+            if (editIndex) {
+                miniaturas[editIndex] = novaMiniatura;
+                editIndexField.value = '';
+            } else {
+                miniaturas.push(novaMiniatura);
+            }
+
+            localStorage.setItem('miniaturas', JSON.stringify(miniaturas));
+            form.reset();
+            atualizarLista();
+        });
+
+        function converterParaBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.editarMiniatura = function(index) {
+            const item = miniaturas[index];
+            document.getElementById('modelo').value = item.modelo;
+            document.getElementById('marca').value = item.marca;
+            document.getElementById('ano').value = item.ano;
+            document.getElementById('lote').value = item.lote;
+            documen
